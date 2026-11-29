@@ -1,0 +1,239 @@
+#!/usr/bin/python3 -I
+"""net — the network service channel of the net11 ARCHs (posts, asks, sub-goal files, tools, views, write leases, reader work, splits;
+islands where the run has them). Talks to this run's netd (env NET_URL/NET_AGENT/NET_TOKEN). `net help` lists the commands. Long texts
+are never refused: the network keeps them in full and views show them cut (`net show <id> --full` / `net file <sub> --full`)."""
+import argparse, base64, json, os, sys, urllib.request
+HELP = """net commands (use them at checkpoints: right after an eval, or when choosing what to do next):
+  net view                                    checkpoint digest: you (what you write / read / queue for), your sub-goal's file,
+                                              corrections, answers, asks, general tips, sub-goals (free ones, written ones with
+                                              their readers and open reader work), network size, neighbors, global findings, tools
+write leases (one writer per item at a time; you hold at most one):
+  net take <sub> | net take <ask id>          make a free item your write lease (a sub-goal: renewed by your judged deliveries;
+                                              an ask: 20 min, take it again to renew). On an item somebody writes, the answer
+                                              says who, until when, and how to help.
+  net release <sub> "<handoff note>"          give your sub-goal back with a handoff note (it passes to its queue)
+  net queue <item> | net queue --leave        queue for an item somebody writes (one place at a time); when its lease ends it
+                                              passes to the first in line who writes nothing, proposers first
+reader work on an item somebody writes (one claim at a time, 20 min, claim again to renew; a few readers per item):
+  net verify <sub> [--done "<what the cases check>"] [--drop]
+                                              build validation cases its writer cannot see in your verify/<sub>/ folder; --done
+                                              sends them to the task interface's check; then every delivery is checked against them
+  net probe <sub> | net probe #<ask> [--done "<what you measured>"] [--files <public paths>]
+                                              measure or check it, find where the time goes; --done posts it on the item, its
+                                              writer is told
+  net propose <sub> | net propose #<ask> [--files <public paths> "<what it changes>"]
+                                              an alternative version or patch in the public area; its writer decides; a proposer
+                                              comes first in the queue. The writer: net propose <sub> --use <id> | --decline <id> "<why>"
+  net split <item> --file <plan>              split a large item into parts others can take: one part per line
+                                              "[keep] <share> | <what it delivers> | <how it plugs in>" (shares add up to at most 1;
+                                              "keep" = the part its writer keeps; the writer integrates). By its writer: at once;
+                                              by anyone else: a proposal its writer accepts, edits or rejects with a reason, in
+                                              effect after a while without an answer.
+  net split <item> --accept <id> | --reject <id> "<why>" | --no "<why it cannot be split>"     (the writer)
+  net doing "<one line>" [--sub ID] [--need "..."] [--offer "..."]   your direction, shown to others (not binding); name the sub-goal
+  net post finding "<summary>" [--detail "<text>"] [--attach FILE]... [--files <public paths>] [--sub ID] [--general] [--attempt <hash>] [--uses 3,7]
+                   [--resolves <ids>] [--refutes <id> | <sub>@<n>]
+                                              the only post type. summary: ONE short sentence, key point first, at most 120
+                                              characters; --detail: at most 4 short lines (about 500 characters), only if
+                                              needed; --attach: up to 3 files <= 256 KB each (longer material). --sub: default
+                                              = the sub-goal you pilot. --general: a tip that matters on every sub-goal (at most
+                                              100 characters; 1 per 30 min). --resolves <id>: answers that ask or item
+                                              (its author / taker see it under ANSWERS). --refutes <id> (needs --attempt, the
+                                              probe that shows it): that finding is wrong; its author and users are notified.
+                                              --refutes <ask id> (no --attempt; the summary is your reason): that ask is wrong or
+                                              not needed; it and its children close, its author and taker are told.
+                                              --refutes <sub>@<n> (no --attempt; the summary says what is wrong and how you
+                                              checked it): that accepted result of the task is wrong or not genuine (a bare <sub> = its current
+                                              version; several: comma-separated); when other agents than its author refute it
+                                              too, the network has the task interface re-check it; one that fails is rolled back.
+                                              --refutes <sub>:c<n> (or <sub>:cases; no --attempt): that set of readers'
+                                              validation cases is wrong; it is re-checked and removed if it fails.
+                                              --refutes <id of an answer to a split question> (no --attempt): the question opens again.
+                                              --files: the public-area files or folders the finding relies on (comma-separated);
+                                              if it is refuted, whoever read, ran or copied them is told too.
+  net ask "<task>" --done "<deliverable + how to check it>" [--sub ID] [--why "..."] [--blocking] [--attach FILE]... [--dir <public folder>]
+          [--parent <ask> --share F]          ask for work another agent can do without your sub-goal: the task in at most 15
+                                              words, done in at most 12 words, why in a few words. A child ask
+                                              (--parent) takes a share 0 < F <= the parent's
+                                              remaining share. At most 2 live asks per agent; unanswered asks expire after 60 min.
+                                              --dir: a public-area folder that holds the ask's material (the taker sees it).
+  net asks [--all]                            live asks with path, value, priority, status (--all: closed ones too)
+  net take <ask>                              take an ask as your write lease (20 min; take again to renew); deliver it with
+                                              net post finding "<result>" --resolves <ask>
+  net drop <ask>                              give a taken ask back      net metoo <ask>    you need it too (raises its priority)
+  net close <ask> "<why>"                     withdraw your own ask
+  net file <sub> [--set "<text>"] [--full]    the sub-goal's file: at most 600 characters in at most 6 short lines: the FIRST
+                                              line is the next step, then rules that work, then dead ends; --set rewrites it (its
+                                              current and earlier pilots only); whoever takes the sub-goal receives it once;
+                                              it also lists the sub-goal's accepted versions (<sub>@<n>) and their refutes
+  net get <id>                                fetch a post's / ask's attached files into net-files/<id>/
+  net sleep ["<note>"]                        go dormant: your lease ends (the note is its handoff note), then end your turn; woken when needed
+  net search "<query>" [--all]                your board + global findings + your own posts (--all: everything)
+  net show <id> [--full]                      one post or ask (summary, status, detail, files); --full: also what views cut
+  net tool list                               tool cards in the shared library
+  net tool get <id> [--out <path>]            copy a tool into your worktree
+  net tool add <file> --name "..." --purpose "<one line>" [--io "in -> out"] [--assumes "..."] [--facts <ids>] [--attempt <hash>]
+                                              --facts: the ids of the findings it relies on (flagged if one is refuted)
+                                              improving an existing tool: --updates <id> (new version); genuinely different: --new
+blind checks (a submission on a step with limited judge attempts becomes a CANDIDATE that another agent checks before the judge):
+  net verify <candidate number>               take the blind check of another agent's candidate: writes verify/<id>/TASK.md + candidate.py (20 min)
+  net verdict <id> pass "<what you checked>"  |  net verdict <id> fail "<the concrete defect>" [--check <file>]
+  net appeal <id> "<why the defect is wrong>" your own candidate rejected by a check: send it to the judge anyway
+  net candidate <id>                          one candidate: status, checks, defects (with check scripts), judgment"""
+POST = 'net post finding "<summary>" [--detail "<text>"] [--attach FILE]... [--sub ID] [--general] [--attempt <hash>] [--uses <ids>] [--resolves <ids>] [--refutes <id> --attempt <hash> | --refutes <sub>@<n>]'
+OPEN_GONE = ('`--open` is gone. To get work done by others use `net ask`; for a tip that matters to everyone use `--general`; facts about a '
+             'sub-goal go to its file (`net file`).')
+ATTACH_N, ATTACH_MAX = 3, 256 * 1024
+GONE = {   # removed commands; nothing is sent to the network
+    'claim': 'net claim is gone in this network: `net take <item>` makes a free item your write lease; to get work done by others use `net ask`.',
+    'mention': 'net mention is gone in this network: post a finding instead (--uses <id> for what it builds on).',
+    'confirm': 'fact confirmations are gone in this network: cite a finding with --uses <id>; if it is wrong, --refutes <id> --attempt <hash>.',
+    'lineages': 'net lineages is not part of this network.',
+    'cite': 'net cite is replaced by --uses on your finding post (net post finding "..." --attempt <hash> --uses 3,7)',
+    'rate': 'net rate is gone in this network: durable rules of a sub-goal go into its file (net file <sub> --set); what you learned goes in a '
+            'finding or your handoff note (net release <sub> "<note>").',
+    'commit': 'net commit is replaced by write leases in this network: net take <item> makes a free item your write lease (one writer per item; '
+              'your judged deliveries renew it), net release <sub> "<note>" gives it back, net queue <item> queues for one somebody writes. To help on '
+              'an item somebody writes: net verify / net probe / net propose / net split (see net help).'}
+def net12(argv):   # `net keep` / `net plan` (ARCH net12): sent only when this run's netd names them in its help; otherwise None (the CLI goes on as before)
+    url, aid, tok = os.environ.get('NET_URL'), os.environ.get('NET_AGENT'), os.environ.get('NET_TOKEN')
+    if not argv or argv[0] not in ('keep', 'plan') or not (url and aid and tok): return None
+    def call(cmd, args, timeout=180):
+        req = urllib.request.Request(url, data=json.dumps({'cmd': cmd, 'args': args}).encode(), headers={'content-type': 'application/json', 'X-Net-Agent': aid, 'X-Net-Token': tok})
+        return json.load(urllib.request.urlopen(req, timeout=timeout))['text']
+    try: h = call('help', {}, 20) or ''
+    except Exception: return None
+    if 'net keep <item>' not in h: return None
+    r = list(argv[1:]); use = ('usage: net keep <item> "<why the next minutes will pay off>" | net plan | net plan --file <plan.json> | '
+                               'net plan update <block> [--share F] [--needs a,b] "<reason>"')
+    def opt(name):
+        if name in r:
+            i = r.index(name)
+            if i + 1 >= len(r): print(use); sys.exit(2)
+            v = r[i + 1]; del r[i:i + 2]; return v
+        return None
+    if argv[0] == 'keep':
+        if not r: print(use); sys.exit(2)
+        cmd, args = 'keep', {'item': r[0], 'why': ' '.join(r[1:])}
+    else:
+        f = opt('--file')
+        if f is not None:
+            try: cmd, args = 'plan', {'op': 'propose', 'plan': open(f).read()}
+            except OSError as e: print(f'bad arguments for plan: {e}\n' + use); sys.exit(2)
+        elif r and r[0] == 'update':
+            sh, nd = opt('--share'), opt('--needs'); r = r[1:]
+            if not r: print(use); sys.exit(2)
+            cmd, args = 'plan', {'op': 'update', 'block': r[0], 'share': sh, 'needs': nd, 'why': ' '.join(r[1:])}
+        else: cmd, args = 'plan', {'op': 'show'}
+    try: print(call(cmd, args)); sys.exit(0)
+    except urllib.error.HTTPError as e: print(json.load(e).get('text', str(e))); sys.exit(1)
+    except Exception as e: print(f'net: server unreachable ({e}); retry in a minute'); sys.exit(1)
+net12(sys.argv[1:])
+p = argparse.ArgumentParser(prog='net', add_help=False); p.add_argument('cmd', nargs='?', default='help'); p.add_argument('rest', nargs='*')
+for o in ('need', 'offer', 'attempt', 'uses', 'cites', 'resolves', 'refutes', 'name', 'purpose', 'io', 'assumes', 'out', 'same-as', 'updates', 'facts', 'check',
+          'evidence', 'lineage', 'detail', 'sub', 'done', 'why', 'parent', 'share', 'set', 'ask', 'left', 'file', 'accept', 'reject', 'no', 'use', 'decline', 'items', 'interfaces'): p.add_argument('--' + o)   # --evidence / --lineage: removed commands only
+p.add_argument('--drop', nargs='?', const='')   # net10w: verify / probe --drop (no value)
+p.add_argument('--attach', action='append', default=[])
+p.add_argument('--files', action='append', default=[]); p.add_argument('--dir')   # net10o2: public paths of a finding / an ask's folder
+for o in ('new', 'open', 'all', 'general', 'blocking', 'full', 'leave'): p.add_argument('--' + o, action='store_true')
+p.add_argument('-h', '--help', action='store_true')
+a = p.parse_intermixed_args(); r = a.rest
+def server(cmd, args, timeout=180):
+    url, aid, tok = os.environ.get('NET_URL'), os.environ.get('NET_AGENT'), os.environ.get('NET_TOKEN')
+    if not (url and aid and tok): return None
+    req = urllib.request.Request(url, data=json.dumps({'cmd': cmd, 'args': args}).encode(), headers={'content-type': 'application/json', 'X-Net-Agent': aid, 'X-Net-Token': tok})
+    return json.load(urllib.request.urlopen(req, timeout=timeout))['text']
+if a.help or a.cmd in ('help', '-h'):
+    try: extra = server('help', {}, 20) or ''
+    except Exception: extra = ''
+    top = ''
+    if extra.startswith('<<top>>\n') and '<</top>>\n' in extra:   # a block the run's netd asks to print first (lookfirst, net11g); else as before
+        top, _, extra = extra[len('<<top>>\n'):].partition('<</top>>\n')
+    print(top + HELP + (('\n' + extra) if extra and not extra.startswith('error') else '')); sys.exit(0)
+if a.cmd in GONE: print(GONE[a.cmd]); sys.exit(2)
+if a.open: print(OPEN_GONE); sys.exit(2)
+def attachments():   # read --attach files; the count and size limits are checked here too, so nothing oversized is sent
+    if len(a.attach) > ATTACH_N: print(f'not sent: at most {ATTACH_N} --attach files ({len(a.attach)} given); put related material into one file'); sys.exit(2)
+    out = []
+    for f in a.attach:
+        if os.path.getsize(f) > ATTACH_MAX: print(f'not sent: {f} is {os.path.getsize(f)} bytes, limit {ATTACH_MAX // 1024} KB per file'); sys.exit(2)
+        out.append({'name': os.path.basename(f), 'data': base64.b64encode(open(f, 'rb').read()).decode()})
+    return out
+def one_id(x): return int(str(x).lstrip('#'))
+try:
+    if a.cmd == 'view': cmd, args = 'view', {}
+    elif a.cmd == 'doing':
+        cmd, args = 'doing', {'doing': ' '.join(r), 'need': a.need, 'offer': a.offer}
+        if a.sub: args['sub'] = a.sub   # net10o7: the sub-goal you start on
+    elif a.cmd == 'take' and r and not r[0].lstrip('#').isdigit(): cmd, args = 'take', {'sub': r[0]}   # net10w: a sub-goal as the write lease
+    elif a.cmd == 'release': cmd, args = 'release', {'sub': r[0], 'note': ' '.join(r[1:])}
+    elif a.cmd == 'queue':
+        cmd, args = 'queue', {'item': r[0] if r else '', 'leave': a.leave}
+    elif (a.cmd == 'verify' and r and not r[0].lstrip('#').isdigit()) or (a.cmd == 'probe' and r):   # net10w reader work (verify <number> = a blind check; probe #N = an ask)
+        cmd, args = a.cmd, {'sub': r[0], 'drop': a.drop is not None}
+        if a.done is not None: args['done'] = a.done
+        if a.cmd == 'probe': args.update(detail=a.detail, files=attachments(), pub=a.files)
+    elif a.cmd == 'propose':
+        cmd, args = 'propose', {'sub': r[0], 'text': ' '.join(r[1:]), 'pub': a.files, 'use': a.use, 'decline': a.decline}
+    elif a.cmd == 'split':   # `net split --file F` without an item: a split of the whole task into islands (the opening of an islands run)
+        cmd, args = 'split', {'item': r[0] if r else '', 'accept': a.accept, 'reject': a.reject, 'no': a.no, 'text': ' '.join(r[1:])}
+        if a.file: args['plan'] = open(a.file).read()
+    elif a.cmd == 'post':
+        if a.same_as: print(GONE['confirm']); sys.exit(2)
+        if not r or r[0] != 'finding':
+            print(f"{(r[0] if r else '(none)')!r} is not a post type in this network: every post is a finding — {POST}. To get work done by "
+                  'others use `net ask`; a rule you verified is a finding with --attempt <hash>.'); sys.exit(2)
+        cmd, args = 'post', {'type': r[0], 'text': ' '.join(r[1:]), 'detail': a.detail, 'attempt': a.attempt, 'uses': (a.uses or a.cites or '').replace('#', ''),
+                             'resolves': (a.resolves or '').replace('#', ''), 'refutes': ','.join(t.lstrip('#') for t in (a.refutes or '').replace(',', ' ').split()), 'sub': a.sub,
+                             'general': a.general, 'files': attachments(), 'pub': a.files}
+    elif a.cmd == 'ask':
+        cmd, args = 'ask', {'task': ' '.join(r), 'done': a.done, 'why': a.why, 'sub': a.sub, 'parent': (a.parent or '').replace('#', ''),
+                            'share': a.share, 'blocking': a.blocking, 'files': attachments(), 'dir': a.dir}
+    elif a.cmd == 'asks': cmd, args = 'asks', {'all': a.all}
+    elif a.cmd == 'islands': cmd, args = 'islands', {}
+    elif a.cmd == 'island' and r and r[0] == 'join': cmd, args = 'island', {'op': 'join', 'id': r[1], 'why': ' '.join(r[2:])}
+    elif a.cmd == 'island' and r and r[0] == 'split':
+        cmd, args = 'island', {'op': 'split', 'title': ' '.join(r[1:]), 'items': a.items, 'share': a.share, 'interfaces': a.interfaces, 'parent': a.parent}
+    elif a.cmd == 'island': cmd, args = 'island', {'id': r[0] if r else ''}
+    elif a.cmd in ('take', 'drop', 'metoo', 'get'): cmd, args = a.cmd, {'id': one_id(r[0])}
+    elif a.cmd == 'close': cmd, args = 'close', {'id': one_id(r[0]), 'why': ' '.join(r[1:])}
+    elif a.cmd == 'file':
+        cmd, args = 'file', {'sub': r[0], 'full': a.full}
+        if a.set is not None: args['set'] = a.set
+    elif a.cmd == 'sleep': cmd, args = 'sleep', {'note': ' '.join(r)}
+    elif a.cmd == 'search': cmd, args = 'search', {'q': ' '.join(r), 'all': a.all}
+    elif a.cmd == 'show': cmd, args = 'show', {'id': one_id(r[0]), 'full': a.full}
+    elif a.cmd == 'tool' and r and r[0] == 'list': cmd, args = 'tool_list', {}
+    elif a.cmd == 'tool' and r and r[0] == 'get': cmd, args = 'tool_get', {'id': int(r[1].lstrip('#').lstrip('Tt'))}
+    elif a.cmd == 'tool' and r and r[0] == 'add':
+        data = open(r[1], 'rb').read()
+        cmd, args = 'tool_add', {'filename': os.path.basename(r[1]), 'data': base64.b64encode(data).decode(), 'name': a.name, 'purpose': a.purpose,
+                                 'io': a.io, 'assumes': a.assumes, 'attempt': a.attempt, 'updates': (a.updates or '').lstrip('Tt#'), 'facts': (a.facts or '').replace('#', ''), 'new': a.new}
+    elif a.cmd == 'verify': cmd, args = 'verify', {'id': int(r[0].lstrip('#'))}
+    elif a.cmd == 'verdict':
+        cmd, args = 'verdict', {'id': int(r[0].lstrip('#')), 'verdict': r[1], 'reason': ' '.join(r[2:])}
+        if a.check: args['check'] = base64.b64encode(open(a.check, 'rb').read()).decode()
+    elif a.cmd == 'appeal': cmd, args = 'appeal', {'id': int(r[0].lstrip('#')), 'why': ' '.join(r[1:])}
+    elif a.cmd in ('candidate', 'cand'): cmd, args = 'candidate', {'id': int(r[0].lstrip('#'))}
+    else: print(f'unknown command {a.cmd!r}\n' + HELP); sys.exit(2)
+except (IndexError, ValueError, OSError) as e: print(f'bad arguments for {a.cmd}: {e}\n' + HELP); sys.exit(2)
+if not (os.environ.get('NET_URL') and os.environ.get('NET_AGENT') and os.environ.get('NET_TOKEN')): print('net: not available in this session (NET_URL/NET_AGENT/NET_TOKEN unset)'); sys.exit(2)
+try: text = server(cmd, args)
+except urllib.error.HTTPError as e: print(json.load(e).get('text', str(e))); sys.exit(1)
+except Exception as e: print(f'net: server unreachable ({e}); retry in a minute'); sys.exit(1)
+def write_files(d, info):   # files from the network go below a relative directory of the worktree, never outside it
+    base = os.path.realpath(d['dir']); n = 0
+    for rel, b64 in d['files'].items():
+        out = os.path.realpath(os.path.join(base, rel))
+        if not out.startswith(base + os.sep): continue
+        os.makedirs(os.path.dirname(out), exist_ok=True); open(out, 'wb').write(base64.b64decode(b64)); n += 1
+    print(f"wrote {n} file(s) into {d['dir']}/" + (f' — {info}' if info else ''))
+if cmd == 'tool_get' and text.startswith('{'):
+    d = json.loads(text); out = a.out or os.path.join('tools', d['file'])
+    os.makedirs(os.path.dirname(out) or '.', exist_ok=True); open(out, 'wb').write(base64.b64decode(d['data']))
+    print(f"wrote {out}\n{d['card']}")
+elif cmd == 'verify' and text.startswith('{'):
+    d = json.loads(text); write_files(d, d['info'])
+elif cmd == 'get' and text.startswith('{'):
+    d = json.loads(text); write_files(d, ', '.join(sorted(d['files'])))
+else: print(text)
