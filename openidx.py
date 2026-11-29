@@ -1,4 +1,4 @@
-"""openidx (net10o2, 2026-11-16) — who READ, RAN, COPIED or WROTE which PUBLIC-AREA path, from the agents' session transcripts.
+"""openidx — who READ, RAN, COPIED or WROTE which PUBLIC-AREA path, from the agents' session transcripts.
 The netd cannot see file reads: they happen inside the sandboxes. Claude Code records every tool call in the agent's transcript
 (RUN/agents/<agent>/.claude-home/projects/**/*.jsonl), which lies outside the sandbox. Index scans the lines added since its last
 scan (offsets per file; only complete lines) and attributes each tool call that names a public-area path:
@@ -12,7 +12,7 @@ scan (offsets per file; only complete lines) and attributes each tool call that 
   Relative names after `cd /run/coral/open/shared/<dir>` in the same command are resolved against that directory.
 A directory that was read / run / copied counts for every path below it (grep -r, cp -r, a script walking it). Paths built at
 run time inside a program (variables, globs) are invisible here; such reads are not attributed.
-The same rules as open_report.py (2026-11-16) for the public area; nothing task-specific."""
+Nothing task-specific."""
 import glob, json, os, re, shlex, datetime as dt
 SHARED = '/run/coral/open/shared'
 END = r"[^\s'\"`;|&<>(){}\[\],]*"

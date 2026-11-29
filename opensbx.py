@@ -1,5 +1,5 @@
-"""opensbx (net10o, 2026-11-16) — the open workspace's sandbox helper (spec research/agent-net-2026-11-13/open-net-spec.md items
-1, 2 and 5). Runs OUTSIDE the sandboxes, as ubuntu, no root: called by bin/claude (area, args) and by netd10o (set).
+"""opensbx — the open workspace's sandbox helper. Runs OUTSIDE the sandboxes, as an ordinary user, no root: called by the launcher
+(area, args) and by the netd (set).
 
   area ROOT                 create the public area ROOT/open/shared (general/ + one dir per sub-goal, ids from the run's
                             gateway /state) and ROOT/open/games (the game records). Idempotent.

@@ -1,0 +1,78 @@
+#!/usr/bin/python3 -I
+"""net — the agents' command-line tool for the network (env NET_URL / NET_AGENT / NET_TOKEN). `net help` lists the commands (the netd's text). Generic
+syntax: net <cmd> [positional ...] [--option value | --flag]; long texts are never refused (stored in full, shown cut)."""
+import base64, json, os, signal, sys, urllib.error, urllib.request
+FLAGS = {'all', 'full', 'hook'}
+POS = {'claim': ['text*'], 'take': ['id'], 'drop': ['id'], 'show': ['id'], 'get': ['id'], 'release': ['sub', 'note*'], 'keep': ['item', 'why*'], 'file': ['sub'],
+       'search': ['q*'], 'doing': ['doing*'], 'sleep': ['note*'], 'ask': ['task*'], 'close': ['id', 'why*'], 'object': ['id', 'text*'], 'report': ['kind', 'item', 'text*']}
+
+
+def call(cmd, args, timeout=180):
+    req = urllib.request.Request(os.environ['NET_URL'], data=json.dumps({'cmd': cmd, 'args': args}).encode(),
+                                 headers={'content-type': 'application/json', 'X-Net-Agent': os.environ['NET_AGENT'], 'X-Net-Token': os.environ['NET_TOKEN']})
+    return json.load(urllib.request.urlopen(req, timeout=timeout))['text']
+def hook():   # `net inbox --hook`: Claude Code's PostToolUse hook: the unread inbox as additionalContext; silent on no mail, in a subagent, on any error or after 3 s
+    out = ''
+    try:
+        signal.signal(signal.SIGALRM, lambda *_: os._exit(0)); signal.alarm(3)
+        hin = json.loads(sys.stdin.buffer.read() or b'{}') if not sys.stdin.isatty() else {}
+        if not (isinstance(hin, dict) and hin.get('agent_id')):
+            t = call('inbox', {'hook': True}, 2)
+            if isinstance(t, str) and t.strip(): out = json.dumps({'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext': t}})
+        signal.alarm(0)
+    except BaseException: out = ''
+    if out: sys.stdout.write(out + '\n'); sys.stdout.flush()
+    os._exit(0)
+def parse(cmd, argv):   # -> args dict
+    a, pos, rest = {}, [], list(argv)
+    while rest:
+        x = rest.pop(0)
+        if x.startswith('--') and len(x) > 2:
+            k, _, v = x[2:].partition('=')
+            if k in FLAGS or (k == 'uses' and cmd == 'ledger'): a[k] = True; continue
+            if not (v or (rest and not rest[0].startswith('--'))): sys.exit(f'net: --{k} needs a value (nothing was sent)')
+            v = v or rest.pop(0)
+            if k == 'attach': a.setdefault('attach', []).append(v)
+            else: a[k] = v
+        else: pos.append(x)
+    if cmd == 'post':
+        if pos and pos[0] == 'finding': pos = pos[1:]
+        a['type'] = 'finding'; a['text'] = ' '.join(pos)
+        if 'files' in a: a['pub'] = a.pop('files')
+    elif cmd == 'mark':
+        a['kind'] = pos[0] if pos else ''; p = pos[1:]
+        if a['kind'] == 'new': a['text'] = ' '.join(p)
+        elif p: a['item'] = p[0]; a['text'] = ' '.join(p[1:])
+    else:
+        for name in POS.get(cmd, []):
+            if not pos: break
+            if name.endswith('*'): a[name[:-1]] = ' '.join(pos); pos = []
+            else: a[name] = pos.pop(0)
+        if cmd == 'take' and 'id' in a and not a['id'].lstrip('#').isdigit(): a['sub'] = a.pop('id')
+    files = []
+    for f in a.pop('attach', []):
+        try: files.append({'name': os.path.basename(f), 'data': base64.b64encode(open(f, 'rb').read()).decode()})
+        except OSError as e: sys.exit(f'net: cannot read {f}: {e}')
+    if files: a['files'] = files
+    if cmd == 'plan' and isinstance(a.get('file'), str):
+        try: a['plan'] = open(a.pop('file')).read()
+        except OSError as e: sys.exit(f'net: cannot read the plan file: {e}')
+    return a
+def main(argv):
+    if not argv: argv = ['help']
+    cmd = argv[0]
+    if cmd == 'inbox' and '--hook' in argv: hook()
+    if cmd == 'tool' and len(argv) > 1: cmd = 'tool_' + argv[1]; argv = argv[1:]
+    if not all(os.environ.get(k) for k in ('NET_URL', 'NET_AGENT', 'NET_TOKEN')): sys.exit('net: NET_URL / NET_AGENT / NET_TOKEN are not set')
+    args = parse(cmd, argv[1:])
+    try: out = call(cmd, args)
+    except urllib.error.HTTPError as e: out = json.load(e).get('text', str(e))
+    except Exception as e: print(f'net: server unreachable ({e}); retry in a minute'); sys.exit(1)
+    if cmd == 'get' and out.startswith('{'):
+        d = json.loads(out); os.makedirs(d['dir'], exist_ok=True)
+        for n, b in d['files'].items(): open(os.path.join(d['dir'], n), 'wb').write(base64.b64decode(b))
+        out = f"ok: {len(d['files'])} file(s) in {d['dir']}/: {', '.join(d['files'])}"
+    print(out); sys.exit(1 if out.startswith('error') else 0)
+
+
+if __name__ == '__main__': main(sys.argv[1:])
