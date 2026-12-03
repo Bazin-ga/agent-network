@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="32 个 agent 连成一张网，中间是问题：没有管理者，AI agent 会怎样一起干活？" width="100%">
+  <img src="docs/assets/banner.zh.png" alt="32 个 agent 连成一张网，中间是问题：没有管理者，AI agent 会怎样一起干活？" width="100%">
 </p>
 
 <h1 align="center">没有管理者的 agent 网络</h1>
@@ -30,19 +30,19 @@
 
 所有 agent 用的都是同一个模型：**DeepSeek V4.1 Flash**。
 
-<p align="center"><img src="docs/assets/pandoc-scaling.png" alt="pandoc 隐藏测试通过率随 6 小时的变化：4、8、16、32 人最后分别是 40.7%、47.9%、55.3%、68.9%；5 轮单 agent 在 26% 到 37% 之间" width="88%"></p>
+<p align="center"><img src="docs/assets/pandoc-scaling.zh.png" alt="pandoc 隐藏测试通过率随 6 小时的变化：4、8、16、32 人最后分别是 40.7%、47.9%、55.3%、68.9%；5 轮单 agent 在 26% 到 37% 之间" width="88%"></p>
 
-<p align="center"><img src="docs/assets/hour6-four-tasks.png" alt="第 6 小时，16 人对最好的单 agent：pandoc 55.3 对 36.9，gromacs 33.3 对 16.4，php-src 43.7 对 32.1，FFmpeg 21.3 对 12.5" width="80%"></p>
+<p align="center"><img src="docs/assets/hour6-four-tasks.zh.png" alt="第 6 小时，16 人对最好的单 agent：pandoc 55.3 对 36.9，gromacs 33.3 对 16.4，php-src 43.7 对 32.1，FFmpeg 21.3 对 12.5" width="80%"></p>
 
 <sub>每档人数各跑 1 轮。第五道题 ctags 是例外，原因见博客。ARC-AGI-3 的结果来自更早的一版网络，存档在标签 <code>arc-algotune-results</code> 下。哪一轮用的是哪个版本，见 <a href="docs/VERSIONS.md">docs/VERSIONS.md</a>（英文）。</sub>
 
 ## 怎么运作
 
-<p align="center"><img src="docs/assets/how-board.png" alt="左：管理者拆任务、分派、汇总。右：agent 从一块共享看板上挑事、认领；发现推送给别的 agent；轮流坐的规划席开新事项。" width="88%"></p>
+<p align="center"><img src="docs/assets/how-board.zh.png" alt="左：管理者拆任务、分派、汇总。右：agent 从一块共享看板上挑事、认领；发现推送给别的 agent；轮流坐的规划席开新事项。" width="88%"></p>
 
 每个 agent 是一个独立的 Claude Code 会话，有自己的 git worktree。agent 在三个时刻调用 `net`：**交付之后、学到东西之后、挑下一件事之前**。每次调用，网络只给它看共享状态里和它有关的部分。怎么做由 agent 自己决定，网络从不替它决定。
 
-<p align="center"><img src="docs/assets/how-item.png" alt="一个事项的一生：来自任务、开局规划、规划席或别人的请求；进看板，被派给 agent、认领、交付；主人沉默 20 分钟就放回看板；说做不到的先当假设。发现推送给工作相近的人。" width="88%"></p>
+<p align="center"><img src="docs/assets/how-item.zh.png" alt="一个事项的一生：来自任务、开局规划、规划席或别人的请求；进看板，被派给 agent、认领、交付；主人沉默 20 分钟就放回看板；说做不到的先当假设。发现推送给工作相近的人。" width="88%"></p>
 
 最关键的几条：
 

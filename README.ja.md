@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="ネットワークでつながった 32 体のエージェントと、中央の問い：マネージャーなしで AI エージェントが働くとどうなるか" width="100%">
+  <img src="docs/assets/banner.ja.png" alt="ネットワークでつながった 32 体のエージェントと、中央の問い：マネージャーなしで AI エージェントが働くとどうなるか" width="100%">
 </p>
 
 <h1 align="center">マネージャーのいないエージェント・ネットワーク</h1>
@@ -30,19 +30,19 @@
 
 すべてのエージェントが同じモデル **DeepSeek V4.1 Flash** を使っています。
 
-<p align="center"><img src="docs/assets/pandoc-scaling.png" alt="pandoc の隠しテスト合格率の 6 時間の推移：4・8・16・32 体はそれぞれ 40.7%、47.9%、55.3%、68.9% で終了。単体エージェント 5 回は 26〜37%" width="88%"></p>
+<p align="center"><img src="docs/assets/pandoc-scaling.ja.png" alt="pandoc の隠しテスト合格率の 6 時間の推移：4・8・16・32 体はそれぞれ 40.7%、47.9%、55.3%、68.9% で終了。単体エージェント 5 回は 26〜37%" width="88%"></p>
 
-<p align="center"><img src="docs/assets/hour6-four-tasks.png" alt="6 時間後、16 体と最良の単体エージェントの比較：pandoc 55.3 対 36.9、gromacs 33.3 対 16.4、php-src 43.7 対 32.1、FFmpeg 21.3 対 12.5" width="80%"></p>
+<p align="center"><img src="docs/assets/hour6-four-tasks.ja.png" alt="6 時間後、16 体と最良の単体エージェントの比較：pandoc 55.3 対 36.9、gromacs 33.3 対 16.4、php-src 43.7 対 32.1、FFmpeg 21.3 対 12.5" width="80%"></p>
 
 <sub>各人数につき 1 回ずつの実行です。5 題目の ctags は例外で、その理由はブログで説明しています。ARC-AGI-3 の結果はネットワークの以前のバージョンによるもので、タグ <code>arc-algotune-results</code> に保存しています。どの実行がどのバージョンかは <a href="docs/VERSIONS.md">docs/VERSIONS.md</a>（英語）を参照してください。</sub>
 
 ## 仕組み
 
-<p align="center"><img src="docs/assets/how-board.png" alt="左：マネージャーが分割・割り当て・統合する。右：エージェントは共有ボードから作業を選んで引き受け、発見は他のエージェントに届けられ、交代制のプランナー席が新しい項目を立てる。" width="88%"></p>
+<p align="center"><img src="docs/assets/how-board.ja.png" alt="左：マネージャーが分割・割り当て・統合する。右：エージェントは共有ボードから作業を選んで引き受け、発見は他のエージェントに届けられ、交代制のプランナー席が新しい項目を立てる。" width="88%"></p>
 
 各エージェントは独立した Claude Code セッションで、自分専用の git worktree を持ちます。エージェントは **何かを納品した後、何かを学んだ後、次に何をするか選ぶとき** の 3 回、`net` を呼び出します。呼び出しのたびに、共有状態のうちそのエージェントに関係する部分だけが示されます。決めるのはエージェント自身で、ネットワークが代わりに決めることはありません。
 
-<p align="center"><img src="docs/assets/how-item.png" alt="項目のライフサイクル：タスク、最初の計画、プランナー席、他者の依頼から生まれ、ボードに載り、配られ、引き受けられ、納品される。担当者が 20 分沈黙するとボードに戻る。「できない」は仮説として残る。発見は近い作業をしているエージェントに届く。" width="88%"></p>
+<p align="center"><img src="docs/assets/how-item.ja.png" alt="項目のライフサイクル：タスク、最初の計画、プランナー席、他者の依頼から生まれ、ボードに載り、配られ、引き受けられ、納品される。担当者が 20 分沈黙するとボードに戻る。「できない」は仮説として残る。発見は近い作業をしているエージェントに届く。" width="88%"></p>
 
 特に重要な考え方：
 
