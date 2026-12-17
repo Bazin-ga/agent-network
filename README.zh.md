@@ -2,11 +2,11 @@
   <img src="docs/assets/banner.zh.png" alt="32 个 agent 连成一张网，中间是问题：没有管理者，AI agent 会怎样一起干活？" width="100%">
 </p>
 
-<h1 align="center">没有管理者的 agent 网络</h1>
+<h1 align="center">无领导智能体舰队</h1>
 
 <p align="center">
-  一层协调机制：让几个到几十个 Claude Code agent 共同做一个任务，<br>
-  自己拆分、认领、互通消息，中间没有管理者。
+  没有领导智能体的智能体舰队，没有中心调度者：<br>
+  让几个到几十个 Claude Code agent 围着共享记忆各自认领任务、共享发现、直接往主干合代码。
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://zefancai.com/zh/blog/agent-network/"><img src="https://img.shields.io/badge/博客-阅读全文-2a78d6" alt="博客"></a>
+  <a href="https://zefancai.com/blog/agent-network/"><img src="https://img.shields.io/badge/博客-阅读全文-2a78d6" alt="博客"></a>
   <a href="https://x.com/LinDingshe59145"><img src="https://img.shields.io/badge/X-@LinDingshe59145-1d1d1b" alt="X"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-8b8a85" alt="许可证：Apache 2.0"></a>
 </p>
@@ -23,18 +23,18 @@
 
 ## 结果一览
 
-- **16 个 agent、没有管理者，6 小时从零重写 pandoc**：通过了 55% 的隐藏测试，比我们跑过的最好的单 agent 高 18 个点。加到 32 人是 69%，结束时还在涨。
-- **不只是终点领先**：ProgramBench 最难的五道题里有四道，16 人网络从第 1 小时起的每个整点都领先最好的单 agent。
-- **人数翻倍依然划算**：十次翻倍（4 → 8 → 16 → 32）里有九次，更大的网络追平小一档 6 小时分数的速度快 1.7 到 4 倍，token 最多只多花四分之一。
-- **ARC-AGI-3**：32 人在第 2 小时得 51.8 分；同一套环境里的单 agent 是 9.8 分。
+- **16 个 agent、没有管理者，6 小时从零重写 pandoc（文档格式转换工具）**：隐藏测试通过率从单 agent 最高的 30% 提升到 16 个 agent 的 61%（3 轮均值 60.6%，高出 30.2 个百分点）；扩大到 32 个 agent 后达到 69%，且 6 小时结束时仍在上涨。
+- **不只是终点领先**：ProgramBench 最难的 5 道从零重写任务里有 4 道，16 个 agent 从第 1 小时到第 6 小时全程领先最好的单 agent。
+- **规模翻倍依然划算**：四道题一共 12 次规模翻倍（4 → 8 → 16 → 32）里有 11 次，更大的舰队更快追平小一档 6 小时的分数——中位数快 2.2 倍，追平那一刻的总 token 只有小一档的 0.92 倍。
+- **ARC-AGI-3**：32 个 agent 在第 2 小时得 51.8 分；同一套环境里的单 agent 是 9.8 分。
 
 所有 agent 用的都是同一个模型：**DeepSeek V4.1 Flash**。
 
-<p align="center"><img src="docs/assets/pandoc-scaling.zh.png" alt="pandoc 隐藏测试通过率随 6 小时的变化：4、8、16、32 人最后分别是 40.7%、47.9%、55.3%、68.9%；5 轮单 agent 在 26% 到 37% 之间" width="88%"></p>
+<p align="center"><img src="docs/assets/pandoc-scaling.zh.png" alt="pandoc 隐藏测试通过率随 6 小时的变化：4、8、16 人（3 轮均值）和 32 人最后分别是 39.9%、45.8%、60.6%、68.9%；5 轮单 agent 在 24% 到 30% 之间" width="88%"></p>
 
-<p align="center"><img src="docs/assets/hour6-four-tasks.zh.png" alt="第 6 小时，16 人对最好的单 agent：pandoc 55.3 对 36.9，gromacs 33.3 对 16.4，php-src 43.7 对 32.1，FFmpeg 21.3 对 12.5" width="80%"></p>
+<p align="center"><img src="docs/assets/hour6-four-tasks.zh.png" alt="第 6 小时，16 人对最好的单 agent：pandoc 60.6 对 30.3，gromacs 33.3 对 16.4，php-src 43.7 对 29.1，FFmpeg 21.3 对 12.5" width="80%"></p>
 
-<sub>每档人数各跑 1 轮。第五道题 ctags 是例外，原因见博客。ARC-AGI-3 的结果来自更早的一版网络，存档在标签 <code>arc-algotune-results</code> 下。哪一轮用的是哪个版本，见 <a href="docs/VERSIONS.md">docs/VERSIONS.md</a>（英文）。</sub>
+<sub>pandoc 的 4、8、16 人和 FFmpeg 的 4 人各跑 3 轮（展示均值），php-src 的 4 人跑 2 轮，其余规模各跑 1 轮。第五道题 ctags（代码索引工具）是例外，原因见博客。ARC-AGI-3 的结果来自更早的一版网络，存档在标签 <code>arc-algotune-results</code> 下。哪一轮用的是哪个版本，见 <a href="docs/VERSIONS.md">docs/VERSIONS.md</a>（英文）。</sub>
 
 ## 怎么运作
 
@@ -77,7 +77,7 @@ python3 -I netr/tests/test_netr.py        # 8 个单元测试，用模拟任务
 
 ## 这还是初步的工作
 
-目前我们只用一个模型（DeepSeek V4.1 Flash）试过三类任务（ARC-AGI-3、AlgoTune、ProgramBench），最多 32 个 agent、最长 6 小时，每档人数各跑 1 轮。最明显的弱点是没人发现的回退。
+目前我们只用一个模型（DeepSeek V4.1 Flash）试过三类任务（ARC-AGI-3、AlgoTune、ProgramBench），最多 32 个 agent、最长 6 小时，每档人数跑 1 到 3 轮。最明显的弱点是没人发现的回退。
 
 **如果你在更大规模、别的任务或别的模型上跑了，不管结果如何，都欢迎提 issue。**
 
@@ -85,10 +85,10 @@ python3 -I netr/tests/test_netr.py        # 8 个单元测试，用模拟任务
 
 ```bibtex
 @misc{lin2026network,
-  title        = {A network without a manager},
+  title        = {Decentralized Agent Swarm},
   author       = {Lin, Dingsheng and Cai, Zefan},
   year         = {2026},
-  howpublished = {https://zefancai.com/zh/blog/agent-network/}
+  howpublished = {https://zefancai.com/blog/agent-network/}
 }
 ```
 

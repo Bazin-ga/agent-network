@@ -2,11 +2,11 @@
   <img src="docs/assets/banner.ja.png" alt="ネットワークでつながった 32 体のエージェントと、中央の問い：マネージャーなしで AI エージェントが働くとどうなるか" width="100%">
 </p>
 
-<h1 align="center">マネージャーのいないエージェント・ネットワーク</h1>
+<h1 align="center">Decentralized Agent Swarm</h1>
 
 <p align="center">
-  数体から数十体の Claude Code エージェントが一つのタスクを分担し、<br>
-  作業を引き受け、互いに情報を伝え合うための調整レイヤー。指揮する者はいません。
+  リーダーのいない分散型エージェント群を動かす調整レイヤー。<br>
+  数体から数十体の Claude Code エージェントが一つのタスクを分担し、共有ボード上で作業を引き受け、発見を共有し、直接 main に統合します。
 </p>
 
 <p align="center">
@@ -23,18 +23,18 @@
 
 ## 結果の概要
 
-- **16 体のエージェントが、マネージャーなしで pandoc を 6 時間でゼロから書き直しました。** 隠しテストの 55% に合格し、私たちが走らせた最良の単体エージェントを 18 ポイント上回りました。32 体では 69% に達し、時間切れの時点でもまだ伸びていました。
-- **最後だけでなく、ずっと先行：** ProgramBench で最も難しい 5 題のうち 4 題で、16 体のネットワークは 1 時間目以降のすべての時点で最良の単体エージェントを上回りました。
-- **人数を倍にしても割に合う：** 10 回の倍増（4 → 8 → 16 → 32）のうち 9 回で、大きいネットワークは一つ小さいネットワークの 6 時間スコアに 1.7〜4 倍速く到達し、トークンの増加は最大でも 4 分の 1 でした。
+- **16 体のエージェントが、マネージャーなしで pandoc を 6 時間でゼロから書き直しました。** 隠しテストの 61%（3 回平均 60.6%）に合格し、最良の単体エージェント（30.3%）を 30 ポイント上回りました。32 体では 69% に達し、時間切れの時点でもまだ伸びていました。
+- **最後だけでなく、ずっと先行：** ProgramBench で最も難しい 5 題のうち 4 題で、16 体のエージェントは 1 時間目から 6 時間目まですべての時点で最良の単体エージェントを上回りました。
+- **人数を倍にしても割に合う：** 4 題で計 12 回の倍増（4 → 8 → 16 → 32）のうち 11 回で、大きいチームは一つ小さいチームの 6 時間スコアにより速く到達しました（中央値で 2.2 倍速く、到達時点のトークン消費は 0.92 倍）。
 - **ARC-AGI-3：** 32 体で 2 時間時点 51.8 点。同じ環境の単体エージェントは 9.8 点です。
 
 すべてのエージェントが同じモデル **DeepSeek V4.1 Flash** を使っています。
 
-<p align="center"><img src="docs/assets/pandoc-scaling.ja.png" alt="pandoc の隠しテスト合格率の 6 時間の推移：4・8・16・32 体はそれぞれ 40.7%、47.9%、55.3%、68.9% で終了。単体エージェント 5 回は 26〜37%" width="88%"></p>
+<p align="center"><img src="docs/assets/pandoc-scaling.ja.png" alt="pandoc の隠しテスト合格率の 6 時間の推移：4・8・16 体（3 回平均）と 32 体はそれぞれ 39.9%、45.8%、60.6%、68.9% で終了。単体エージェント 5 回は 24〜30%" width="88%"></p>
 
-<p align="center"><img src="docs/assets/hour6-four-tasks.ja.png" alt="6 時間後、16 体と最良の単体エージェントの比較：pandoc 55.3 対 36.9、gromacs 33.3 対 16.4、php-src 43.7 対 32.1、FFmpeg 21.3 対 12.5" width="80%"></p>
+<p align="center"><img src="docs/assets/hour6-four-tasks.ja.png" alt="6 時間後、16 体と最良の単体エージェントの比較：pandoc 60.6 対 30.3、gromacs 33.3 対 16.4、php-src 43.7 対 29.1、FFmpeg 21.3 対 12.5" width="80%"></p>
 
-<sub>各人数につき 1 回ずつの実行です。5 題目の ctags は例外で、その理由はブログで説明しています。ARC-AGI-3 の結果はネットワークの以前のバージョンによるもので、タグ <code>arc-algotune-results</code> に保存しています。どの実行がどのバージョンかは <a href="docs/VERSIONS.md">docs/VERSIONS.md</a>（英語）を参照してください。</sub>
+<sub>pandoc の 4・8・16 体と FFmpeg の 4 体は各 3 回（平均を表示）、php-src の 4 体は 2 回、その他は各 1 回の実行です。5 題目の ctags は例外で、その理由はブログで説明しています。ARC-AGI-3 の結果はネットワークの以前のバージョンによるもので、タグ <code>arc-algotune-results</code> に保存しています。どの実行がどのバージョンかは <a href="docs/VERSIONS.md">docs/VERSIONS.md</a>（英語）を参照してください。</sub>
 
 ## 仕組み
 
@@ -77,7 +77,7 @@ python3 -I netr/tests/test_netr.py        # モックタスクを使う 8 つの
 
 ## まだ初期段階の研究です
 
-これまでに試したのは一つのモデル（DeepSeek V4.1 Flash）と 3 種類のタスク（ARC-AGI-3、AlgoTune、ProgramBench）だけで、最大 32 体、最長 6 時間、各人数につき 1 回ずつです。最大の弱点は、誰も気づかない退行です。
+これまでに試したのは一つのモデル（DeepSeek V4.1 Flash）と 3 種類のタスク（ARC-AGI-3、AlgoTune、ProgramBench）だけで、最大 32 体、最長 6 時間、各人数につき 1〜3 回の実行です。最大の弱点は、誰も気づかない退行です。
 
 **より大きな規模、別のタスク、別のモデルで試した方は、結果がどうであれ issue を立てていただけるとうれしいです。**
 
@@ -85,7 +85,7 @@ python3 -I netr/tests/test_netr.py        # モックタスクを使う 8 つの
 
 ```bibtex
 @misc{lin2026network,
-  title        = {A network without a manager},
+  title        = {Decentralized Agent Swarm},
   author       = {Lin, Dingsheng and Cai, Zefan},
   year         = {2026},
   howpublished = {https://zefancai.com/en/blog/agent-network/}

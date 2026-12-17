@@ -2,11 +2,11 @@
   <img src="docs/assets/banner.png" alt="Thirty-two agents linked in a network around the question: what happens when AI agents work with no manager?" width="100%">
 </p>
 
-<h1 align="center">A network without a manager</h1>
+<h1 align="center">Decentralized Agent Swarm</h1>
 
 <p align="center">
-  A coordination layer that lets a few to a few dozen Claude Code agents split one task,<br>
-  claim the pieces and keep each other informed, with nobody in charge.
+  A decentralized agent swarm coordinated through a managerless network—letting a few to a few dozen<br>
+  Claude Code agents split one task, claim pieces, share findings, and merge directly to main.
 </p>
 
 <p align="center">
@@ -23,18 +23,18 @@
 
 ## Results at a glance
 
-- **Sixteen agents, no manager, pandoc rewritten from scratch in six hours:** 55% of its hidden tests passed, 18 points above the best single agent we ran. Thirty-two agents reached 69% and were still climbing.
-- **Ahead at every hour, not only at the end:** on four of the five hardest ProgramBench tasks, 16 agents lead the best single agent from the first hour on.
-- **Doubling the team keeps paying off:** in nine of ten doublings (4 → 8 → 16 → 32), the larger network matched the smaller one's six-hour score 1.7 to 4 times sooner, on at most a quarter more tokens.
+- **Sixteen agents, no manager, pandoc rewritten from scratch in six hours:** 61% of its hidden tests passed (60.6% three-run mean), 30 points above the best single agent we ran (30.3%). Thirty-two agents reached 69% and were still climbing when the clock ran out.
+- **Ahead at every hour, not only at the end:** on four of the five hardest ProgramBench tasks, 16 agents lead the best single agent from the first hour through the sixth.
+- **Doubling the team keeps paying off:** in 11 of 12 doublings (4 → 8 → 16 → 32 across four tasks), the larger team reached the smaller team's six-hour score sooner—median 2.2× faster on 0.92× the tokens.
 - **ARC-AGI-3:** 32 agents score 51.8 at two hours; one agent in the same harness scores 9.8.
 
 Every agent runs one model, **DeepSeek V4.1 Flash**.
 
-<p align="center"><img src="docs/assets/pandoc-scaling.png" alt="pandoc hidden-test pass rate over six hours: 4, 8, 16 and 32 agents end at 40.7%, 47.9%, 55.3% and 68.9%; five single-agent runs end between 26% and 37%" width="88%"></p>
+<p align="center"><img src="docs/assets/pandoc-scaling.png" alt="pandoc hidden-test pass rate over six hours: 4, 8, 16 (three-run means) and 32 agents end at 39.9%, 45.8%, 60.6% and 68.9%; five single-agent runs end between 24% and 30%" width="88%"></p>
 
-<p align="center"><img src="docs/assets/hour6-four-tasks.png" alt="After six hours, 16 agents vs the best single agent: pandoc 55.3 vs 36.9, gromacs 33.3 vs 16.4, php-src 43.7 vs 32.1, FFmpeg 21.3 vs 12.5" width="80%"></p>
+<p align="center"><img src="docs/assets/hour6-four-tasks.png" alt="After six hours, 16 agents vs the best single agent: pandoc 60.6 vs 30.3, gromacs 33.3 vs 16.4, php-src 43.7 vs 29.1, FFmpeg 21.3 vs 12.5" width="80%"></p>
 
-<sub>One run per team size. The fifth ProgramBench task, ctags, is the exception, and the post explains why. The ARC-AGI-3 result comes from an earlier version of the network, kept under the tag <code>arc-algotune-results</code>. See <a href="docs/VERSIONS.md">docs/VERSIONS.md</a> for which runs used which version.</sub>
+<sub>Three runs each for pandoc (4, 8, 16 agents) and FFmpeg (4 agents), two for php-src (4 agents), and one run for the remaining sizes. The fifth ProgramBench task, ctags, is the exception, and the post explains why. The ARC-AGI-3 result comes from an earlier version of the network, kept under the tag <code>arc-algotune-results</code>. See <a href="docs/VERSIONS.md">docs/VERSIONS.md</a> for which runs used which version.</sub>
 
 ## How it works
 
@@ -77,7 +77,7 @@ This repository contains the network only. To run it on your own task you write 
 
 ## This is early work
 
-So far we have tried the network with one model, DeepSeek V4.1 Flash, on three kinds of task (ARC-AGI-3, AlgoTune and ProgramBench), with at most 32 agents and for at most six hours, one run per team size. Its clearest weakness is a regression that nobody notices.
+So far we have tried the network with one model, DeepSeek V4.1 Flash, on three kinds of task (ARC-AGI-3, AlgoTune and ProgramBench), with at most 32 agents and for at most six hours (one to three runs per team size). Its clearest weakness is a regression that nobody notices.
 
 **If you run it at a larger scale, on other tasks or with other models, please open an issue, whatever the result.**
 
@@ -85,7 +85,7 @@ So far we have tried the network with one model, DeepSeek V4.1 Flash, on three k
 
 ```bibtex
 @misc{lin2026network,
-  title        = {A network without a manager},
+  title        = {Decentralized Agent Swarm},
   author       = {Lin, Dingsheng and Cai, Zefan},
   year         = {2026},
   howpublished = {https://zefancai.com/en/blog/agent-network/}
