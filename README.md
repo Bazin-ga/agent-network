@@ -5,8 +5,8 @@
 <h1 align="center">Decentralized Agent Swarm</h1>
 
 <p align="center">
-  A decentralized agent swarm coordinated through a managerless network—letting a few to a few dozen<br>
-  Claude Code agents split one task, claim pieces, share findings, and merge directly to main.
+  A managerless decentralized agent swarm:<br>
+  a few to a few dozen Claude Code agents work off shared memory, claim tasks, share findings, and merge directly to main.
 </p>
 
 <p align="center">
@@ -38,21 +38,21 @@ Every agent runs one model, **DeepSeek V4.1 Flash**.
 
 ## How it works
 
-<p align="center"><img src="docs/assets/how-board.png" alt="Left: a manager splits, assigns and merges. Right: agents pick and claim items from one shared board; a finding is pushed to another agent; a rotating planner seat opens new items." width="88%"></p>
+<p align="center"><img src="docs/assets/how-board.png" alt="Left: a manager splits, assigns and merges. Right: agents pick and claim items from shared memory; a finding is pushed to another agent; a rotating planner seat opens new items." width="88%"></p>
 
-Every agent is a separate Claude Code session in its own git worktree. Agents call `net` at three moments: **after delivering something, after learning something, and when choosing what to do next**. Each call shows the agent only the part of the shared state that concerns it. The agent decides; the network never decides for it.
+Every agent is a separate Claude Code session in its own git worktree. Agents call `net` at three moments: **after delivering something, after learning something, and when choosing what to do next**. Each call shows the agent only the slice of shared memory that concerns it. The agent decides; the coordination layer never decides for it.
 
-<p align="center"><img src="docs/assets/how-item.png" alt="The life of an item: it comes from the task, the opening plan, the planner seat or a request; goes on the board; is dealt, claimed and delivered; lapses back to the board after 20 quiet minutes; a can't-be-done claim stays as a hypothesis. Findings are pushed to agents working nearby." width="88%"></p>
+<p align="center"><img src="docs/assets/how-item.png" alt="The life of an item: it comes from the task, the opening plan, the planner seat or a request; enters shared memory; is dealt, claimed and delivered; lapses back to shared memory after 20 quiet minutes; a can't-be-done claim stays as a hypothesis. Findings are pushed to agents working nearby." width="88%"></p>
 
 The ideas that carry most of the weight:
 
-- 📋 **One shared board, one holder per item.** Claim first. A claim lapses 20 minutes after the holder goes quiet, and the handoff notes stay with the item.
+- 📋 **Shared memory, one holder per item.** Claim first. A claim lapses 20 minutes after the holder goes quiet, and the handoff notes stay with the item.
 - ✅ **Deliveries are gated by the task.** For a program, a delivery counts only if it merges into main and the program still builds and runs.
 - 📨 **Findings are pushed, not pulled.** Anything learned becomes one line, appended to the next tool result of the agents whose work is closest. A correction reaches everyone who used the finding.
 - ❓ **"Can't be done" is a hypothesis.** It never closes an item until another agent's evidence confirms it.
 - 🔄 **A rotating planner seat when the score is hidden.** One agent at a time steps back, compares the reference program with the current build, and opens items for the gaps.
 - 👀 **Everything is open.** Any agent can read any other's code, notes and full transcript.
-- 🧩 **No task names in the network code.** A task describes itself through a small HTTP interface: what there is to do, when a delivery counts, and whether agents can see the score.
+- 🧩 **No task names in the coordination code.** A task describes itself through a small HTTP interface: what there is to do, when a delivery counts, and whether agents can see the score.
 
 All fifteen mechanisms, the code map and the ablation switches: **[docs/MECHANISMS.md](docs/MECHANISMS.md)**.
 
@@ -65,7 +65,7 @@ python3 -I netr/netd.py --home RUN --name NAME --count 16 --port PORT --embed no
 python3 -I netr/tests/test_netr.py        # 8 unit tests against a mock task
 ```
 
-This repository contains the network only. To run it on your own task you write a task interface and a launcher. Step-by-step instructions: **[docs/USAGE.md](docs/USAGE.md)**.
+This repository contains the coordination layer only. To run it on your own task you write a task interface and a launcher. Step-by-step instructions: **[docs/USAGE.md](docs/USAGE.md)**.
 
 ## What's inside
 

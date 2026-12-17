@@ -34,25 +34,25 @@
 
 <p align="center"><img src="docs/assets/hour6-four-tasks.zh.png" alt="第 6 小时，16 人对最好的单 agent：pandoc 60.6 对 30.3，gromacs 33.3 对 16.4，php-src 43.7 对 29.1，FFmpeg 21.3 对 12.5" width="80%"></p>
 
-<sub>pandoc 的 4、8、16 人和 FFmpeg 的 4 人各跑 3 轮（展示均值），php-src 的 4 人跑 2 轮，其余规模各跑 1 轮。第五道题 ctags（代码索引工具）是例外，原因见博客。ARC-AGI-3 的结果来自更早的一版网络，存档在标签 <code>arc-algotune-results</code> 下。哪一轮用的是哪个版本，见 <a href="docs/VERSIONS.md">docs/VERSIONS.md</a>（英文）。</sub>
+<sub>pandoc 的 4、8、16 人和 FFmpeg 的 4 人各跑 3 轮（展示均值），php-src 的 4 人跑 2 轮，其余规模各跑 1 轮。第五道题 ctags（代码索引工具）是例外，原因见博客。ARC-AGI-3 的结果来自更早的一版协作层，存档在标签 <code>arc-algotune-results</code> 下。哪一轮用的是哪个版本，见 <a href="docs/VERSIONS.md">docs/VERSIONS.md</a>（英文）。</sub>
 
 ## 怎么运作
 
-<p align="center"><img src="docs/assets/how-board.zh.png" alt="左：管理者拆任务、分派、汇总。右：agent 从一块共享看板上挑事、认领；发现推送给别的 agent；轮流坐的规划席开新事项。" width="88%"></p>
+<p align="center"><img src="docs/assets/how-board.zh.png" alt="左：管理者拆任务、分派、汇总。右：agent 从共享记忆里挑事、认领；发现推送给别的 agent；轮流坐的规划席开新事项。" width="88%"></p>
 
-每个 agent 是一个独立的 Claude Code 会话，有自己的 git worktree。agent 在三个时刻调用 `net`：**交付之后、学到东西之后、挑下一件事之前**。每次调用，网络只给它看共享状态里和它有关的部分。怎么做由 agent 自己决定，网络从不替它决定。
+每个 agent 是一个独立的 Claude Code 会话，有自己的 git worktree。agent 在三个时刻调用 `net`：**交付之后、学到东西之后、挑下一件事之前**。每次调用，系统只给它看共享记忆里和它有关的部分。怎么做由 agent 自己决定，系统从不替它拍板。
 
-<p align="center"><img src="docs/assets/how-item.zh.png" alt="一个事项的一生：来自任务、开局规划、规划席或别人的请求；进看板，被派给 agent、认领、交付；主人沉默 20 分钟就放回看板；说做不到的先当假设。发现推送给工作相近的人。" width="88%"></p>
+<p align="center"><img src="docs/assets/how-item.zh.png" alt="一个事项的一生：来自任务、开局规划、规划席或别人的请求；进共享记忆，被派给 agent、认领、交付；主人沉默 20 分钟就放回共享记忆；说做不到的先当假设。发现推送给工作相近的人。" width="88%"></p>
 
 最关键的几条：
 
-- 📋 **一块共享看板，一件事一个主人。** 动手前先认领。主人沉默 20 分钟，认领自动失效，交接笔记留给下一个人。
+- 📋 **共享记忆，一件事一个主人。** 动手前先认领。主人沉默 20 分钟，认领自动失效，交接笔记留给下一个人。
 - ✅ **交付算不算数，由任务说了算。** 对一个程序来说，交付要能合进主干、程序还能编译运行才算数。
 - 📨 **发现靠推送，不靠自己去翻。** 学到的东西写成一句话，附在工作最相近的 agent 下一次工具调用的结果后面。一条发现被推翻时，更正会送到所有用过它的人。
 - ❓ **「做不到」先当假设。** 另一个 agent 拿出证据之前，它不能关掉任何事项。
 - 🔄 **看不到分数时，轮流坐规划席。** 每次由一个 agent 暂时放下手上的事，拿参考程序和当前版本对比，把差距开成新事项。
 - 👀 **一切公开。** 谁的代码、笔记和完整对话记录，别的 agent 都能读。
-- 🧩 **网络代码里没有任务名。** 任务通过一个小的 HTTP 接口说明自己：有哪些事可做，交付怎样才算数，agent 能不能看到分数。
+- 🧩 **协作层代码里没有任务名。** 任务通过一个小的 HTTP 接口说明自己：有哪些事可做，交付怎样才算数，agent 能不能看到分数。
 
 全部 15 条机制、代码地图和消融开关：**[docs/MECHANISMS.md](docs/MECHANISMS.md)**（英文）。
 
@@ -65,7 +65,7 @@ python3 -I netr/netd.py --home RUN --name NAME --count 16 --port PORT --embed no
 python3 -I netr/tests/test_netr.py        # 8 个单元测试，用模拟任务
 ```
 
-本仓库只包含网络本身。要在你自己的任务上跑，需要写一个任务接口和一个启动器，步骤见 **[docs/USAGE.md](docs/USAGE.md)**（英文）。
+本仓库只包含协调层本身。要在你自己的任务上跑，需要写一个任务接口和一个启动器，步骤见 **[docs/USAGE.md](docs/USAGE.md)**（英文）。
 
 ## 仓库里有什么
 
